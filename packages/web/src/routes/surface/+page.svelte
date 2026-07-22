@@ -1,7 +1,8 @@
 <script lang="ts">
   import { base } from '$app/paths';
 
-  const viewerSrc = `${base}/surface/graph.html`;
+  // Static Studio bundle produced by Engram's current `studio export` command.
+  const viewerSrc = `${base}/surface/engram/`;
 
   let checked = $state(false);
   let viewerReady = $state(false);
