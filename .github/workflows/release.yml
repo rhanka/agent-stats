@@ -21,14 +21,16 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
           cache: 'npm'
 
-      # Trusted Publishing (OIDC) needs a recent npm CLI (>= 11.5.1); Node 20
-      # ships npm 10. No token: auth comes from the GitHub OIDC id-token.
+      # Trusted Publishing (OIDC) needs npm CLI >= 11.5.1. Pinned to 11.6.2:
+      # npm@latest (12.x) requires node ^22.22.2 || ^24.15.0 || >=26 and broke
+      # the release on node 20 (EBADENGINE). 11.6.2 supports trusted
+      # publishing and node 24.
       - name: Upgrade npm (trusted publishing)
-        run: npm install -g npm@latest
+        run: npm install -g npm@11.6.2
 
       - name: Install
         run: npm ci || npm install
