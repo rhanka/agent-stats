@@ -3,9 +3,9 @@
 All notable changes to `@sentropic/agent-stats` (core + cli) are
 documented here. The project follows [Semantic Versioning](https://semver.org/).
 
-## [0.3.0] — 2026-06-12
+## [0.3.0] — 2026-12-20
 
-Additive, backward-compatible core release.
+Additive, backward-compatible core + CLI release.
 
 ### Added
 
@@ -18,6 +18,30 @@ Additive, backward-compatible core release.
   discovery. `logs.json` is supported as a prompt-only fallback.
 - **Core subpath exports**: `./parsers/claude`, `./parsers/codex`,
   `./parsers/cursor`, `./parsers/gemini`, `./collect`, and `./schema`.
+- **Leak verification (`agent-stats verify` / `verifyFile`)**: scan a file
+  for raw and base64-encoded (padded and unpadded) occurrences of env-var
+  values read from a `.env` file via a file descriptor. Only variable names
+  are passed on `argv`, output reports names, counts, and truncated SHA-256
+  fingerprints only, and the CLI exits non-zero when any leak is found.
+- **Built-in kubeconfig secret patterns (`KUBECONFIG_PATTERNS`)**: default
+  patterns (`packages/core/patterns/kubeconfig.yaml`) covering base64
+  kubeconfig blobs, `client-key-data`, `client-certificate-data`,
+  `certificate-authority-data`, `token`, and PEM material are now enabled in
+  every `scanString` / `clean` run (opt out via `includeDefaultPatterns: false`).
+- **In-place backup controls (`agent-stats clean`)**: add `--no-backup`
+  (rewrite in place without writing a `.bak` file) and `--backup-dir <dir>`
+  (mirror the input tree under `<dir>` instead of keeping `.bak` files beside
+  cleaned files; mutually exclusive and restricted to `--mode inplace`).
+- **Dashboard & published data pipeline**: add a static Surface viewer route
+  and builder script (`npm run surface:viewer`), incremental published-data
+  refreshes (`npm run data:published:incremental`) including Gemini data and
+  history preservation when recomputed session counts drop, an out-of-tree
+  daily publisher setup with a `published-data` branch overlay in the Pages
+  workflow, and a stale-snapshot warning banner (EN/FR) when published data
+  is older than 3 days.
+- **Secret purge runbook**: document the
+  `verify` → `clean --mode inplace --no-backup` → `verify` workflow and
+  optional hook/timer examples in `README.md`.
 
 ### Fixed
 
@@ -28,6 +52,14 @@ Additive, backward-compatible core release.
   kept when `updated_at` or rollout file `mtime` crosses `since`.
 - **Dependency hygiene**: `@types/better-sqlite3` moved to core
   `devDependencies`.
+- **CLI exit code propagation for `verify`**: `agent-stats verify` now
+  propagates its non-zero exit code when leaked values are detected.
+- **Secret-safe `verify` error messages**: invalid, unknown, or empty
+  variable names in `verifyFile` are reported by index without echoing `argv`
+  tokens.
+- **In-place backup file permissions**: `cleanFile` creates in-place backup
+  files with mode `0600` from creation time (parent directories with mode
+  `0700`) and applies `chmod 0600` to pre-existing backups.
 
 ## [0.2.0] — 2026-05-28
 
