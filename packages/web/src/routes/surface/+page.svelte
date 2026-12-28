@@ -1,8 +1,8 @@
 <script lang="ts">
   import { base } from '$app/paths';
 
-  // Static Studio bundle produced by Graphify's current `studio export` command.
-  const viewerSrc = `${base}/surface/graphify/`;
+  // Static Studio bundle produced by Engram's current `studio export` command.
+  const viewerSrc = `${base}/surface/engram/`;
 
   let checked = $state(false);
   let viewerReady = $state(false);
@@ -35,17 +35,17 @@
 <section class="surface">
   <div class="heading">
     <h1>Surface</h1>
-    <a class="asset-link" href={viewerSrc}>HTML graphify</a>
+    <a class="asset-link" href={viewerSrc}>HTML engram</a>
   </div>
 
   {#if viewerReady}
-    <!-- sandbox without allow-same-origin: the embedded graphify export builds
+    <!-- sandbox without allow-same-origin: the embedded engram export builds
          DOM via innerHTML from node labels/descriptions; isolating it to an
          opaque origin neutralizes any stored-XSS reaching the agent-stats origin.
          vis-network is pure JS (no storage), so allow-scripts is sufficient. -->
     <iframe
       class="viewer"
-      title="Surface graphify"
+      title="Surface engram"
       src={viewerSrc}
       loading="eager"
       referrerpolicy="no-referrer"

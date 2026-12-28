@@ -7,7 +7,7 @@ import { describe, expect, test } from 'vitest';
 import { buildSurfaceViewer } from './build-surface-viewer.mjs';
 
 function makeGraph(root, repoName) {
-  const graphDir = path.join(root, repoName, '.graphify');
+  const graphDir = path.join(root, repoName, '.engram');
   mkdirSync(graphDir, { recursive: true });
   const graphJson = path.join(graphDir, 'graph.json');
   writeFileSync(graphJson, '{"nodes":[],"edges":[]}');
@@ -20,8 +20,8 @@ function fakeRunner(failWhen) {
     calls,
     run(file, args) {
       calls.push({ file, args });
-      if (failWhen?.(file, args)) throw new Error('graphify exploded');
-      // Emulate graphify merge-graphs producing the requested graph file so
+      if (failWhen?.(file, args)) throw new Error('engram exploded');
+      // Emulate engram merge-graphs producing the requested graph file so
       // buildSurfaceViewer can stage it as Studio state.
       if (args[0] === 'merge-graphs') {
         const out = args[args.indexOf('--out') + 1];
@@ -33,19 +33,19 @@ function fakeRunner(failWhen) {
 }
 
 describe('buildSurfaceViewer', () => {
-  test('merges every configured graph.json and exports a Graphify Studio bundle to the static surface path', () => {
+  test('merges every configured graph.json and exports an Engram Studio bundle to the static surface path', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'agent-stats-surface-test-'));
     const repoA = makeGraph(root, 'repo-a');
     const repoB = makeGraph(root, 'repo-b');
     const mergeGraphPath = path.join(root, 'surface.json');
-    const viewerHtmlPath = path.join(root, 'static', 'surface', 'graphify');
+    const viewerHtmlPath = path.join(root, 'static', 'surface', 'engram');
     const runner = fakeRunner();
 
     const result = buildSurfaceViewer(
       {
         cwd: root,
         graphInputs: [repoA.repoDir, repoB.graphJson],
-        graphifyBin: 'graphify-dev',
+        engramBin: 'engram-dev',
         mergeGraphPath,
         viewerHtmlPath,
       },
@@ -55,11 +55,11 @@ describe('buildSurfaceViewer', () => {
     expect(result.graphJsonPaths).toEqual([repoA.graphJson, repoB.graphJson]);
     expect(runner.calls).toEqual([
       {
-        file: 'graphify-dev',
+        file: 'engram-dev',
         args: ['merge-graphs', repoA.graphJson, repoB.graphJson, '--out', mergeGraphPath],
       },
       {
-        file: 'graphify-dev',
+        file: 'engram-dev',
         args: ['studio', 'export', viewerHtmlPath, '--state', path.join(root, 'surface-state')],
       },
     ]);
@@ -67,7 +67,7 @@ describe('buildSurfaceViewer', () => {
     expect(existsSync(result.studioGraphPath)).toBe(true);
   });
 
-  test('supports passing a .graphify directory and an export profile', () => {
+  test('supports passing an .engram directory and an export profile', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'agent-stats-surface-test-'));
     const repo = makeGraph(root, 'repo-a');
     const runner = fakeRunner();
@@ -75,21 +75,21 @@ describe('buildSurfaceViewer', () => {
     buildSurfaceViewer(
       {
         cwd: root,
-        graphInputs: [path.join(repo.repoDir, '.graphify')],
-        graphifyBin: 'graphify',
+        graphInputs: [path.join(repo.repoDir, '.engram')],
+        engramBin: 'engram',
         mergeGraphPath: path.join(root, 'surface.json'),
         profile: 'surface-union',
-        viewerHtmlPath: path.join(root, 'static', 'surface', 'graphify'),
+        viewerHtmlPath: path.join(root, 'static', 'surface', 'engram'),
       },
       runner,
     );
 
     expect(runner.calls[1]).toEqual({
-      file: 'graphify',
+      file: 'engram',
       args: [
         'studio',
         'export',
-        path.join(root, 'static', 'surface', 'graphify'),
+        path.join(root, 'static', 'surface', 'engram'),
         '--state',
         path.join(root, 'surface-state'),
         '--profile',
@@ -98,7 +98,7 @@ describe('buildSurfaceViewer', () => {
     });
   });
 
-  test('throws a clear error and skips graphify when a configured graph.json is missing', () => {
+  test('throws a clear error and skips engram when a configured graph.json is missing', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'agent-stats-surface-test-'));
     const repo = path.join(root, 'missing-repo');
     const runner = fakeRunner();
@@ -108,17 +108,17 @@ describe('buildSurfaceViewer', () => {
         {
           cwd: root,
           graphInputs: [repo],
-          graphifyBin: 'graphify',
+          engramBin: 'engram',
           mergeGraphPath: path.join(root, 'surface.json'),
-          viewerHtmlPath: path.join(root, 'static', 'surface', 'graphify'),
+          viewerHtmlPath: path.join(root, 'static', 'surface', 'engram'),
         },
         runner,
       ),
-    ).toThrow(`Missing graphify graph.json: ${path.join(repo, '.graphify', 'graph.json')}`);
+    ).toThrow(`Missing engram graph.json: ${path.join(repo, '.engram', 'graph.json')}`);
     expect(runner.calls).toEqual([]);
   });
 
-  test('wraps graphify command failures with the failed step name', () => {
+  test('wraps engram command failures with the failed step name', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'agent-stats-surface-test-'));
     const repo = makeGraph(root, 'repo-a');
     const runner = fakeRunner((_, args) => args[0] === 'studio');
@@ -128,13 +128,13 @@ describe('buildSurfaceViewer', () => {
         {
           cwd: root,
           graphInputs: [repo.repoDir],
-          graphifyBin: 'graphify',
+          engramBin: 'engram',
           mergeGraphPath: path.join(root, 'surface.json'),
-          viewerHtmlPath: path.join(root, 'static', 'surface', 'graphify'),
+          viewerHtmlPath: path.join(root, 'static', 'surface', 'engram'),
         },
         runner,
       ),
-    ).toThrow('graphify studio export failed: graphify exploded');
+    ).toThrow('engram studio export failed: engram exploded');
     expect(runner.calls).toHaveLength(2);
   });
 });

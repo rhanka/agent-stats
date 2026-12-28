@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Build the committed static Surface viewer from local Graphify graphs.
+ * Build the committed static Surface viewer from local Engram graphs.
  *
- * Run locally on a machine where Graphify is installed and each configured
- * repo has a .graphify/graph.json file. The current Graphify Studio bundle is
+ * Run locally on a machine where Engram is installed and each configured
+ * repo has an .engram/graph.json file. The current Engram Studio bundle is
  * written under packages/web/static/ and committed. CI does not regenerate it.
  *
- *   GRAPHIFY_SURFACE_GRAPHS=/path/repo-a,/path/repo-b npm run surface:viewer
- *   GRAPHIFY_BIN=/path/to/graphify node packages/web/scripts/build-surface-viewer.mjs
+ *   ENGRAM_SURFACE_GRAPHS=/path/repo-a,/path/repo-b npm run surface:viewer
+ *   ENGRAM_BIN=/path/to/engram node packages/web/scripts/build-surface-viewer.mjs
  */
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../../..');
 const staticDir = path.resolve(here, '../static');
 
-export const DEFAULT_VIEWER_RELATIVE_PATH = 'surface/graphify';
+export const DEFAULT_VIEWER_RELATIVE_PATH = 'surface/engram';
 
 function splitList(value) {
   return value
@@ -50,33 +50,33 @@ export function resolveGraphJsonPath(input, options = {}) {
   const cwd = options.cwd ?? process.cwd();
   const resolved = path.resolve(cwd, input);
   if (path.basename(resolved) === 'graph.json') return resolved;
-  if (path.basename(resolved) === '.graphify') return path.join(resolved, 'graph.json');
-  return path.join(resolved, '.graphify', 'graph.json');
+  if (path.basename(resolved) === '.engram') return path.join(resolved, 'graph.json');
+  return path.join(resolved, '.engram', 'graph.json');
 }
 
 export function createSurfaceViewerPlan(options) {
   const cwd = options.cwd ?? process.cwd();
   const fileExists = options.fileExists ?? existsSync;
   const graphInputs = options.graphInputs ?? [];
-  const graphifyBin = options.graphifyBin ?? 'graphify';
+  const engramBin = options.engramBin ?? 'engram';
   const viewerHtmlPath =
     options.viewerHtmlPath ?? path.join(staticDir, DEFAULT_VIEWER_RELATIVE_PATH);
   const mergeGraphPath = options.mergeGraphPath ?? path.join(tmpdir(), 'surface.json');
 
   if (graphInputs.length === 0) {
     throw new Error(
-      'No graphify graphs configured. Set GRAPHIFY_SURFACE_GRAPHS=repoA,repoB or pass --graphs repoA,repoB.',
+      'No engram graphs configured. Set ENGRAM_SURFACE_GRAPHS=repoA,repoB or pass --graphs repoA,repoB.',
     );
   }
 
   const graphJsonPaths = graphInputs.map((input) => resolveGraphJsonPath(input, { cwd }));
   const missing = graphJsonPaths.filter((graphJson) => !fileExists(graphJson));
   if (missing.length > 0) {
-    throw new Error(`Missing graphify graph.json: ${missing.join(', ')}`);
+    throw new Error(`Missing engram graph.json: ${missing.join(', ')}`);
   }
 
   const mergeArgs = ['merge-graphs', ...graphJsonPaths, '--out', mergeGraphPath];
-  // Graphify 0.17+ publishes the interactive viewer as a static Studio bundle.
+  // Engram 0.17+ publishes the interactive viewer as a static Studio bundle.
   // The merged graph is its state directory's graph.json, so stage it there.
   const studioStateDir = path.join(path.dirname(mergeGraphPath), 'surface-state');
   const studioGraphPath = path.join(studioStateDir, 'graph.json');
@@ -84,7 +84,7 @@ export function createSurfaceViewerPlan(options) {
   if (options.profile) exportArgs.push('--profile', options.profile);
 
   return {
-    graphifyBin,
+    engramBin,
     graphJsonPaths,
     mergeArgs,
     exportArgs,
@@ -106,18 +106,18 @@ function runStep(runner, file, args, label) {
 
 export function buildSurfaceViewer(options, runner) {
   const plan = createSurfaceViewerPlan(options);
-  runStep(runner, plan.graphifyBin, plan.mergeArgs, 'graphify merge-graphs');
+  runStep(runner, plan.engramBin, plan.mergeArgs, 'engram merge-graphs');
   mkdirSync(plan.studioStateDir, { recursive: true });
   copyFileSync(plan.mergeGraphPath, plan.studioGraphPath);
-  runStep(runner, plan.graphifyBin, plan.exportArgs, 'graphify studio export');
+  runStep(runner, plan.engramBin, plan.exportArgs, 'engram studio export');
   return plan;
 }
 
 function graphInputsFromCli(args, env, cwd) {
-  const graphs = valueArg(args, '--graphs') ?? env.GRAPHIFY_SURFACE_GRAPHS;
+  const graphs = valueArg(args, '--graphs') ?? env.ENGRAM_SURFACE_GRAPHS;
   if (graphs) return splitList(graphs);
 
-  const configFile = valueArg(args, '--config') ?? env.GRAPHIFY_SURFACE_CONFIG;
+  const configFile = valueArg(args, '--config') ?? env.ENGRAM_SURFACE_CONFIG;
   if (configFile) return readStringArrayConfig(configFile, cwd);
 
   const defaultConfig = path.join(cwd, 'surface.repos.json');
@@ -131,22 +131,22 @@ function cliOptions(args = process.argv.slice(2), env = process.env) {
   const viewerHtmlPath = path.resolve(
     cwd,
     valueArg(args, '--out') ??
-      env.GRAPHIFY_SURFACE_HTML ??
+      env.ENGRAM_SURFACE_HTML ??
       path.relative(cwd, path.join(staticDir, DEFAULT_VIEWER_RELATIVE_PATH)),
   );
   const mergeGraphPath = path.resolve(
     cwd,
     valueArg(args, '--merge-out') ??
-      env.GRAPHIFY_SURFACE_MERGED_GRAPH ??
+      env.ENGRAM_SURFACE_MERGED_GRAPH ??
       path.join(mkdtempSync(path.join(tmpdir(), 'agent-stats-surface-')), 'surface.json'),
   );
 
   return {
     cwd,
     graphInputs: graphInputsFromCli(args, env, cwd),
-    graphifyBin: valueArg(args, '--graphify-bin') ?? env.GRAPHIFY_BIN ?? 'graphify',
+    engramBin: valueArg(args, '--engram-bin') ?? env.ENGRAM_BIN ?? 'engram',
     mergeGraphPath,
-    profile: valueArg(args, '--profile') ?? env.GRAPHIFY_SURFACE_PROFILE,
+    profile: valueArg(args, '--profile') ?? env.ENGRAM_SURFACE_PROFILE,
     viewerHtmlPath,
   };
 }
