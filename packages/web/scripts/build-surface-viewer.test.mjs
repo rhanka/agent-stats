@@ -33,7 +33,7 @@ function fakeRunner(failWhen) {
 }
 
 describe('buildSurfaceViewer', () => {
-  test('merges every configured graph.json and exports a Engram Studio bundle to the static surface path', () => {
+  test('merges every configured graph.json and exports an Engram Studio bundle to the static surface path', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'agent-stats-surface-test-'));
     const repoA = makeGraph(root, 'repo-a');
     const repoB = makeGraph(root, 'repo-b');
@@ -67,7 +67,7 @@ describe('buildSurfaceViewer', () => {
     expect(existsSync(result.studioGraphPath)).toBe(true);
   });
 
-  test('supports passing a .engram directory and an export profile', () => {
+  test('supports passing an .engram directory and an export profile', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'agent-stats-surface-test-'));
     const repo = makeGraph(root, 'repo-a');
     const runner = fakeRunner();

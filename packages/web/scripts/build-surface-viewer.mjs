@@ -3,7 +3,7 @@
  * Build the committed static Surface viewer from local Engram graphs.
  *
  * Run locally on a machine where Engram is installed and each configured
- * repo has a .engram/graph.json file. The current Engram Studio bundle is
+ * repo has an .engram/graph.json file. The current Engram Studio bundle is
  * written under packages/web/static/ and committed. CI does not regenerate it.
  *
  *   ENGRAM_SURFACE_GRAPHS=/path/repo-a,/path/repo-b npm run surface:viewer
